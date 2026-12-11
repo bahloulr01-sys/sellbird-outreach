@@ -1,0 +1,7 @@
+import fs from "fs";
+import path from "path";
+import { seedProspects } from "./seed";
+import type { DBShape } from "./types";
+
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
+const DB_FILE = path.join(DATA_DIR, "db.json");
