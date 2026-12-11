@@ -8,7 +8,8 @@ Outreach platform: find clients, understand them, and send them the best offer.
 
 ## Stack
 
-Next.js (App Router) · TypeScript · Tailwind CSS v4 · recharts · lucide-react
+Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · recharts · lucide-react
+Node.js >= 20.9 (pinned via `.nvmrc` and `engines`)
 
 ## Run locally
 
@@ -21,6 +22,6 @@ Open http://localhost:3000. Data is stored in `data/db.json` (auto-created with 
 
 ## Deploy on Vercel
 
-Import the repo at [vercel.com/new](https://vercel.com/new) — zero config needed (`npm run build` / `npm start`).
+Import the repo at [vercel.com/new](https://vercel.com/new) — zero config needed. The build was verified with a clean `npm install && npm run build`.
 
 > Note: the JSON file store is fine for local/demo use, but on Vercel serverless the filesystem is ephemeral — data resets between invocations. Swap `src/lib/store.ts` for a database (e.g. Vercel Postgres, Upstash, Supabase) for production persistence.
