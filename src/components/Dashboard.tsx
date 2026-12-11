@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import {
-  LayoutDashboard, Users, Send, Mail, Sparkles, BarChart3, Search, Plus, Menu, X, Bird,
+  LayoutDashboard, Users, Send, Mail, Sparkles, BarChart3, Search, Plus, Menu, X, Bird, Bot, BookOpen,
 } from "lucide-react";
 import { ToastProvider } from "./Toast";
 import TodayView from "./views/TodayView";
@@ -11,20 +11,24 @@ import OutboxView from "./views/OutboxView";
 import MailboxesView from "./views/MailboxesView";
 import AISettingsView from "./views/AISettingsView";
 import NumbersView from "./views/NumbersView";
+import ChatView from "./views/ChatView";
+import GuideView from "./views/GuideView";
 
-export type ViewId = "today" | "prospects" | "outbox" | "mailboxes" | "ai" | "numbers";
+export type ViewId = "chat" | "today" | "prospects" | "outbox" | "mailboxes" | "ai" | "numbers" | "guide";
 
 const NAV: { id: ViewId; label: string; icon: React.ElementType }[] = [
+  { id: "chat", label: "Mission Chat", icon: Bot },
   { id: "today", label: "Today", icon: LayoutDashboard },
   { id: "prospects", label: "Prospects", icon: Users },
   { id: "outbox", label: "Outbox", icon: Send },
   { id: "mailboxes", label: "Mailboxes", icon: Mail },
   { id: "ai", label: "AI Settings", icon: Sparkles },
   { id: "numbers", label: "Numbers", icon: BarChart3 },
+  { id: "guide", label: "Guide", icon: BookOpen },
 ];
 
 export default function Dashboard() {
-  const [view, setView] = useState<ViewId>("today");
+  const [view, setView] = useState<ViewId>("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -114,12 +118,14 @@ export default function Dashboard() {
             <main className="flex-1 p-4 sm:p-6 lg:p-8" key={view}>
               <div className="fade-in mx-auto max-w-6xl">
                 <h1 className="mb-6 text-xl font-semibold tracking-tight sm:text-2xl">{current.label}</h1>
+                {view === "chat" && <ChatView onNavigate={(v) => setViewAndClose(v as ViewId)} />}
                 {view === "today" && <TodayView onNavigate={setViewAndClose} />}
                 {view === "prospects" && <ProspectsView query={query} />}
                 {view === "outbox" && <OutboxView query={query} />}
                 {view === "mailboxes" && <MailboxesView />}
                 {view === "ai" && <AISettingsView />}
                 {view === "numbers" && <NumbersView />}
+                {view === "guide" && <GuideView />}
               </div>
             </main>
 

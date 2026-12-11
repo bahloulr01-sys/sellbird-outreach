@@ -32,7 +32,7 @@ const PROVIDER_META: Record<string, { models: string[]; blurb: string; placehold
 export default function AISettingsView() {
   const toast = useToast();
   const [providers, setProviders] = useState<AIProvider[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, { apiKey: string; model: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { apiKey: string; model: string; baseUrl?: string }>>({});
   const [style, setStyle] = useState({ tone: "friendly", language: "English", signature: "", offerTemplate: "" });
   const [testing, setTesting] = useState<string | null>(null);
 
@@ -42,8 +42,8 @@ export default function AISettingsView() {
       .then((data) => {
         setProviders(data.providers);
         setStyle(data.style);
-        const d: Record<string, { apiKey: string; model: string }> = {};
-        for (const p of data.providers) d[p.key] = { apiKey: p.apiKey, model: p.model };
+        const d: Record<string, { apiKey: string; model: string; baseUrl?: string }> = {};
+        for (const p of data.providers) d[p.key] = { apiKey: p.apiKey, model: p.model, baseUrl: p.baseUrl };
         setDrafts(d);
       });
   }, []);
@@ -53,7 +53,7 @@ export default function AISettingsView() {
     const res = await fetch("/api/ai-providers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: { key, apiKey: d.apiKey, model: d.model } }),
+      body: JSON.stringify({ provider: { key, apiKey: d.apiKey, model: d.model, baseUrl: d.baseUrl } }),
     });
     const data = await res.json();
     setProviders((prev) => prev.map((p) => (p.key === key ? data.provider : p)));
@@ -62,19 +62,24 @@ export default function AISettingsView() {
 
   const testConnection = async (key: string) => {
     const d = drafts[key];
-    setTesting(key);
-    await new Promise((r) => setTimeout(r, 900));
-    setTesting(null);
     if (!d.apiKey) {
       toast("No API key set — enter a key first", "error");
       return;
     }
-    if (d.apiKey.length < 8) {
-      toast("That key looks too short to be valid", "error");
-      return;
+    setTesting(key);
+    const res = await fetch("/api/ai-providers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "test", provider: { key, apiKey: d.apiKey, model: d.model, baseUrl: d.baseUrl } }),
+    });
+    const data = await res.json();
+    setTesting(null);
+    if (data.ok) {
+      await saveProvider(key);
+      toast(`Real connection test passed — the model replied: “${(data.reply || "pong").slice(0, 40)}”`, "success");
+    } else {
+      toast(`Connection failed: ${data.error ?? "unknown error"}`, "error");
     }
-    await saveProvider(key);
-    toast(`Connection test passed — ${PROVIDER_META[key]?.models.includes(d.model) ? d.model : "custom model"} responded`);
   };
 
   const saveStyle = async () => {
@@ -108,7 +113,7 @@ export default function AISettingsView() {
               <div className="mt-5 space-y-4">
                 <Field label="API key">
                   <input
-                    type="password"
+n                    type="password"
                     value={d.apiKey}
                     onChange={(e) => setDrafts({ ...drafts, [p.key]: { ...d, apiKey: e.target.value } })}
                     placeholder={meta.placeholder}
@@ -124,6 +129,16 @@ export default function AISettingsView() {
                     {meta.models.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 </Field>
+                {p.key === "custom" && (
+                  <Field label="Base URL (OpenAI-compatible)">
+                    <input
+                      value={drafts[p.key]?.baseUrl ?? ""}
+                      onChange={(e) => setDrafts({ ...drafts, [p.key]: { ...d, baseUrl: e.target.value } })}
+                      placeholder="https://openrouter.ai/api/v1"
+                      className={inputCls}
+                    />
+                  </Field>
+                )}
                 <div className="flex gap-3">
                   <Button onClick={() => testConnection(p.key)} disabled={testing === p.key} className="flex-1">
                     <KeyRound className="h-4 w-4" /> {testing === p.key ? "Testing…" : "Test connection"}

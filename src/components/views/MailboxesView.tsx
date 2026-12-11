@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Mail, MailOpen, Plus, Unplug, Settings2, ShieldCheck, Thermometer, Server, Lock } from "lucide-react";
+import { Mail, MailOpen, Plus, Unplug, Settings2, ShieldCheck, Thermometer, Server, Lock, KeyRound } from "lucide-react";
 import { Card, Button, Badge, Modal, Field, inputCls, Progress } from "../ui";
 import { useToast } from "../Toast";
 import type { Mailbox } from "@/lib/types";
@@ -16,6 +16,7 @@ export default function MailboxesView() {
   const [newLimit, setNewLimit] = useState(40);
   const [oauthEmail, setOauthEmail] = useState("");
   const [oauthStep, setOauthStep] = useState<"email" | "scopes">("email");
+  const [appPass, setAppPass] = useState("");
   const [smtpForm, setSmtpForm] = useState({ host: "", port: "587", user: "", pass: "" });
 
   const load = async () => {
@@ -30,14 +31,25 @@ export default function MailboxesView() {
     const res = await fetch("/api/mailboxes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: oauthEmail || "new.mailbox@gmail.com", type: "gmail", dailyLimit: 40 }),
+      body: JSON.stringify({
+        email: oauthEmail || "new.mailbox@gmail.com",
+        type: "gmail",
+        dailyLimit: 40,
+        smtp: appPass ? { host: "smtp.gmail.com", port: 587, user: oauthEmail, pass: appPass } : undefined,
+      }),
     });
     const data = await res.json();
     setMailboxes((prev) => [...prev, data.mailbox]);
     setConnectOpen(false);
     setOauthEmail("");
     setOauthStep("email");
-    toast(`${data.mailbox.email} connected — warmup started`);
+    setAppPass("");
+    toast(
+      data.mailbox.smtp
+        ? `${data.mailbox.email} connected with real SMTP credentials — the agent can now send from it`
+        : `${data.mailbox.email} added — add an App Password to make sending real`,
+      data.mailbox.smtp ? "success" : "info"
+    );
   };
 
   const addSmtp = async () => {
@@ -48,13 +60,28 @@ export default function MailboxesView() {
     const res = await fetch("/api/mailboxes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: smtpForm.user, type: "smtp", dailyLimit: 30 }),
+      body: JSON.stringify({
+        email: smtpForm.user,
+        type: "smtp",
+        dailyLimit: 30,
+        smtp: { host: smtpForm.host, port: Number(smtpForm.port) || 587, user: smtpForm.user, pass: smtpForm.pass },
+      }),
     });
     const data = await res.json();
     setMailboxes((prev) => [...prev, data.mailbox]);
     setSmtpOpen(false);
     setSmtpForm({ host: "", port: "587", user: "", pass: "" });
-    toast(`SMTP account ${data.mailbox.email} added`);
+    toast(`SMTP account ${data.mailbox.email} added with real credentials`);
+  };
+
+  const testCreds = async (mb: Mailbox) => {
+    toast(`Testing SMTP handshake for ${mb.email}…`, "info");
+    const data = await fetch("/api/mailboxes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "verify", id: mb.id }),
+    }).then((r) => r.json());
+    toast(data.ok ? `Real SMTP connection verified for ${mb.email}` : `SMTP test failed: ${data.error}`, data.ok ? "success" : "error");
   };
 
   const disconnect = async (mb: Mailbox) => {
@@ -121,11 +148,19 @@ export default function MailboxesView() {
               </div>
 
               <div className="mt-5 flex gap-3">
+                <Button variant="outline" onClick={() => testCreds(mb)} className="flex-1">
+                  <KeyRound className="h-4 w-4" /> Test
+                </Button>
                 <Button variant="outline" onClick={() => { setLimitOpen(mb); setNewLimit(mb.dailyLimit); }} className="flex-1">
                   <Settings2 className="h-4 w-4" /> Daily limit
                 </Button>
                 <Button variant="danger" onClick={() => disconnect(mb)} className="flex-1"><Unplug className="h-4 w-4" /> Disconnect</Button>
               </div>
+              {mb.smtp ? (
+                <p className="mt-3 text-xs text-emerald-600">Real SMTP credentials stored ({mb.smtp.host}:{mb.smtp.port}) — missions can send from this mailbox.</p>
+              ) : (
+                <p className="mt-3 text-xs text-amber-600">No SMTP credentials yet — the agent can queue but not send until you add an App Password.</p>
+              )}
             </Card>
           ))}
         </div>
@@ -149,7 +184,20 @@ export default function MailboxesView() {
               <li className="flex items-center gap-2"><MailOpen className="h-4 w-4 text-[#4F46E5]" /> Read replies and thread status</li>
               <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#4F46E5]" /> Manage labels for sent outreach</li>
             </ul>
-            <p className="text-xs text-gray-400">You can disconnect at any time. This demo simulates the OAuth flow locally.</p>
+            <Field label="Google App Password (makes sending real)">
+              <input
+                value={appPass}
+                onChange={(e) => setAppPass(e.target.value)}
+                type="password"
+                placeholder="xxxxxxxxxxxxxxxx (16 characters)"
+                className={inputCls}
+              />
+            </Field>
+            <p className="text-xs text-gray-400">
+              Create one at <span className="font-medium">myaccount.google.com/apppasswords</span> (requires 2-Step Verification).
+              With an App Password, Sellbird sends through Gmail&apos;s real SMTP server — missions can actually deliver email. Without it the mailbox is stored but the agent can&apos;t send. Leave empty to add the account only.
+            </p>
+            <p className="text-xs text-gray-400">You can disconnect at any time. The App Password is stored only in this app&apos;s local data store.</p>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setOauthStep("email")} className="flex-1">Back</Button>
               <Button onClick={connect} className="flex-1"><Lock className="h-4 w-4" /> Allow access</Button>
