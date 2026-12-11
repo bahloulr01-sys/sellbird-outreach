@@ -62,10 +62,6 @@ export default function AISettingsView() {
 
   const testConnection = async (key: string) => {
     const d = drafts[key];
-    if (!d.apiKey) {
-      toast("No API key set — enter a key first", "error");
-      return;
-    }
     setTesting(key);
     const res = await fetch("/api/ai-providers", {
       method: "POST",
@@ -74,6 +70,10 @@ export default function AISettingsView() {
     });
     const data = await res.json();
     setTesting(null);
+    if (!d.apiKey) {
+      toast("No API key set — enter a key first", "error");
+      return;
+    }
     if (data.ok) {
       await saveProvider(key);
       toast(`Real connection test passed — the model replied: “${(data.reply || "pong").slice(0, 40)}”`, "success");
@@ -113,7 +113,7 @@ export default function AISettingsView() {
               <div className="mt-5 space-y-4">
                 <Field label="API key">
                   <input
-n                    type="password"
+                    type="password"
                     value={d.apiKey}
                     onChange={(e) => setDrafts({ ...drafts, [p.key]: { ...d, apiKey: e.target.value } })}
                     placeholder={meta.placeholder}
@@ -132,7 +132,7 @@ n                    type="password"
                 {p.key === "custom" && (
                   <Field label="Base URL (OpenAI-compatible)">
                     <input
-                      value={drafts[p.key]?.baseUrl ?? ""}
+                      value={d.baseUrl ?? ""}
                       onChange={(e) => setDrafts({ ...drafts, [p.key]: { ...d, baseUrl: e.target.value } })}
                       placeholder="https://openrouter.ai/api/v1"
                       className={inputCls}
