@@ -102,6 +102,8 @@ export function defaultDB(): DBShape {
       { id: "a-4", text: "Draft ready for Harbor & Vine — awaiting approval", at: new Date(Date.now() - 7 * 3600000).toISOString(), kind: "draft" },
       { id: "a-5", text: "alex.rivera@gmail.com reached warmup milestone: 94 health score", at: new Date(Date.now() - 9 * 3600000).toISOString(), kind: "mailbox" },
     ],
+    missions: [],
+    chat: [],
     style: {
       tone: "friendly",
       language: "English",
@@ -119,7 +121,11 @@ export function readDB(): DBShape {
       writeDB(db);
       return db;
     }
-    return JSON.parse(fs.readFileSync(DB_FILE, "utf-8")) as DBShape;
+    const db = JSON.parse(fs.readFileSync(DB_FILE, "utf-8")) as DBShape;
+    // migration for DBs created before missions/chat existed
+    if (!Array.isArray(db.missions)) db.missions = [];
+    if (!Array.isArray(db.chat)) db.chat = [];
+    return db;
   } catch {
     return defaultDB();
   }
