@@ -42,8 +42,8 @@ export default function AISettingsView() {
       .then((data) => {
         setProviders(data.providers);
         setStyle(data.style);
-        const d: Record<string, { apiKey: string; model: string; baseUrl?: string }> = {};
-        for (const p of data.providers) d[p.key] = { apiKey: p.apiKey, model: p.model, baseUrl: p.baseUrl };
+        const d: Record<string, { apiKey: string; model: string }> = {};
+        for (const p of data.providers) d[p.key] = { apiKey: p.apiKey, model: p.model };
         setDrafts(d);
       });
   }, []);
@@ -53,7 +53,7 @@ export default function AISettingsView() {
     const res = await fetch("/api/ai-providers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: { key, apiKey: d.apiKey, model: d.model, baseUrl: d.baseUrl } }),
+      body: JSON.stringify({ provider: { key, apiKey: d.apiKey, model: d.model, baseUrl: (drafts as Record<string, { apiKey: string; model: string; baseUrl?: string }>)[key]?.baseUrl } }),
     });
     const data = await res.json();
     setProviders((prev) => prev.map((p) => (p.key === key ? data.provider : p)));
@@ -66,7 +66,7 @@ export default function AISettingsView() {
     const res = await fetch("/api/ai-providers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "test", provider: { key, apiKey: d.apiKey, model: d.model, baseUrl: d.baseUrl } }),
+      body: JSON.stringify({ action: "test", provider: { key, apiKey: d.apiKey, model: d.model, baseUrl: (drafts as Record<string, { apiKey: string; model: string; baseUrl?: string }>)[key]?.baseUrl } }),
     });
     const data = await res.json();
     setTesting(null);
@@ -132,7 +132,7 @@ export default function AISettingsView() {
                 {p.key === "custom" && (
                   <Field label="Base URL (OpenAI-compatible)">
                     <input
-                      value={d.baseUrl ?? ""}
+                      value={(drafts as Record<string, { apiKey: string; model: string; baseUrl?: string }>)[p.key]?.baseUrl ?? ""}
                       onChange={(e) => setDrafts({ ...drafts, [p.key]: { ...d, baseUrl: e.target.value } })}
                       placeholder="https://openrouter.ai/api/v1"
                       className={inputCls}
