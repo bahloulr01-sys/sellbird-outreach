@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import {
-  LayoutDashboard, Users, Send, Mail, Sparkles, BarChart3, Search, Plus, Menu, X, Bird, Bot, BookOpen,
+  LayoutDashboard, Users, Send, Mail, Sparkles, BarChart3, Search, Plus, Menu, X, Bird, Bot, BookOpen, LogOut,
 } from "lucide-react";
 import { ToastProvider } from "./Toast";
 import TodayView from "./views/TodayView";
@@ -31,6 +31,19 @@ export default function Dashboard() {
   const [view, setView] = useState<ViewId>("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((d) => setAccountEmail(d.email ?? null))
+      .catch(() => {});
+  }, []);
+
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
+  };
 
   const setViewAndClose = (v: ViewId) => {
     setView(v);
@@ -81,8 +94,14 @@ export default function Dashboard() {
               })}
             </nav>
             <div className="absolute bottom-6 left-3 right-3 rounded-xl border border-[#E5E7EB] bg-gray-50 p-4">
-              <p className="text-xs font-semibold text-[#0F172A]">Growth Partners Studio</p>
-              <p className="mt-0.5 text-xs text-gray-500">alex@riveramail.com</p>
+              <p className="text-xs font-semibold text-[#0F172A]">Signed in</p>
+              <p className="mt-0.5 truncate text-xs text-gray-500">{accountEmail ?? "…"}</p>
+              <button
+                onClick={logout}
+                className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-rose-600"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Log out
+              </button>
             </div>
           </aside>
 
