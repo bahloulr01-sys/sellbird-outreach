@@ -53,7 +53,7 @@ export default function GuideView() {
   const resetDemo = async () => {
     await fetch("/api/reset", { method: "POST" });
     setConfirming(false);
-    toast("Demo data cleared — connect your accounts and run a real mission", "success");
+    toast("Data cleared — connect your accounts and run a real mission", "success");
   };
 
   return (
@@ -105,21 +105,20 @@ export default function GuideView() {
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
               <Database className="h-4.5 w-4.5" />
             </span>
-            <h3 className="font-semibold">Demo data vs. real data</h3>
+            <h3 className="font-semibold">Real data, from the start</h3>
           </div>
           <p className="mt-3 text-sm text-gray-600">
-            The app ships with sample prospects and emails so you can explore the interface. Missions run by the agent
-            create <strong>new, separate</strong> prospects using your connected AI — nothing from the sample data is ever emailed.
-            Want a completely clean start?
+            Sellbird starts completely clean — no fake prospects, no sample emails. Everything you see is produced by
+            your connected AI and mailbox. Want to wipe prospects, missions and emails created so far and start over?
           </p>
           {!confirming ? (
             <Button variant="outline" onClick={() => setConfirming(true)} className="mt-4">
-              <Trash2 className="h-4 w-4" /> Clear demo data
+              <Trash2 className="h-4 w-4" /> Clear data
             </Button>
           ) : (
             <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
               <p className="flex items-center gap-2 text-sm font-medium text-[#0F172A]">
-                <AlertTriangle className="h-4 w-4 text-amber-500" /> Delete all sample prospects, emails and missions?
+                <AlertTriangle className="h-4 w-4 text-amber-500" /> Delete all prospects, emails and missions?
               </p>
               <p className="mt-1 text-xs text-gray-500">Your connected AI providers and mailboxes are kept.</p>
               <div className="mt-3 flex gap-2">
@@ -142,6 +141,7 @@ export default function GuideView() {
             <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> Gmail App Passwords require 2-Step Verification on your Google account.</li>
             <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> Respect anti-spam law (CAN-SPAM/GDPR): identify yourself, include an opt-out, and don&apos;t email people who asked you not to.</li>
             <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> Large missions run batch by batch (8 at a time) so nothing times out — big missions just take a few minutes.</li>
+            <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> Set <strong>AUTH_EMAIL</strong> and <strong>AUTH_PASSWORD</strong> environment variables in Vercel for permanent login credentials (recommended on serverless).</li>
           </ul>
         </Card>
       </div>
