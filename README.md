@@ -18,10 +18,28 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Data is stored in `data/db.json` (auto-created with seed data on first run). Set `DATA_DIR` to override the storage directory.
+Open http://localhost:3000. Data (db.json + account.json) is stored in `./data`. Set `DATA_DIR` to override the storage directory.
 
 ## Deploy on Vercel
 
-Import the repo at [vercel.com/new](https://vercel.com/new) — zero config needed. The build was verified with a clean `npm install && npm run build`.
+Import the repo at [vercel.com/new](https://vercel.com/new) — zero config needed. The app auto-detects its storage backend:
 
-> Note: the JSON file store is fine for local/demo use, but on Vercel serverless the filesystem is ephemeral — data resets between invocations. Swap `src/lib/store.ts` for a database (e.g. Vercel Postgres, Upstash, Supabase) for production persistence.
+| Mode | When | Persistence |
+|------|------|-------------|
+| `blob` | `BLOB_READ_WRITE_TOKEN` is set (connect a Vercel Blob store) | **Persistent + encrypted at rest (AES-256-GCM)** |
+| `tmp` | on Vercel without a Blob store | Works immediately, but data resets when serverless instances recycle |
+| `file` | local / self-hosted (`./data` or `DATA_DIR`) | Persistent on your machine |
+
+**Recommended (30 seconds):** Vercel Dashboard → your project → **Storage** → **Create Database/Blob** → pick **Blob** → connect it to this project → redeploy. The `BLOB_READ_WRITE_TOKEN` is injected automatically, and the app switches to permanent encrypted storage (a green banner confirms it; an amber banner shows until then).
+
+### Environment variables
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `BLOB_READ_WRITE_TOKEN` | Recommended | Auto-set when you connect a Vercel Blob store — enables persistent encrypted storage |
+| `AUTH_SECRET` | Recommended | Key for session cookies + blob encryption. Use a long random string (`openssl rand -hex 32`). Changing it invalidates sessions and previously stored blob data |
+| `AUTH_EMAIL` + `AUTH_PASSWORD` | Optional | Hard-code the operator account. When unset, the first-run registration flow creates the account |
+
+### Deployment protection
+
+By default Vercel may gate preview URLs behind SSO login. To make the app publicly reachable at its URL, go to Project → **Settings** → **Deployment Protection** and disable SSO protection. The app still enforces its own login (signed session cookie, middleware-guarded routes).

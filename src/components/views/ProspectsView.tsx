@@ -26,7 +26,7 @@ function VerificationBadge({ v }: { v: Verification }) {
   return <Badge tone={tone}><Icon className="h-3 w-3" /> {label}</Badge>;
 }
 
-export default function ProspectsView({ query }: { query: string }) {
+export default function ProspectsView({ query, onNavigate }: { query: string; onNavigate?: (v: string) => void }) {
   const toast = useToast();
   const [prospects, setProspects] = useState<Prospect[]>([]);
   const [stageFilter, setStageFilter] = useState<"all" | Stage>("all");
@@ -62,11 +62,21 @@ export default function ProspectsView({ query }: { query: string }) {
 
   const findNew = async () => {
     setFinding(true);
-    const res = await fetch("/api/prospects", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-    const data = await res.json();
-    setProspects(data.all);
-    setFinding(false);
-    toast(`${data.prospects.length} new prospects discovered`);
+    try {
+      const res = await fetch("/api/prospects", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Prospect discovery happens in Mission Chat");
+        onNavigate?.("chat");
+      } else {
+        setProspects(data.all ?? data.prospects);
+        toast(`${data.prospects?.length ?? 0} new prospects discovered`);
+      }
+    } catch {
+      toast("Could not reach the server");
+    } finally {
+      setFinding(false);
+    }
   };
 
   const patch = async (id: string, body: object, successMsg?: string) => {
@@ -251,7 +261,7 @@ export default function ProspectsView({ query }: { query: string }) {
                 <div className="mt-3"><Progress value={selected.score} max={100} /></div>
                 <h4 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-gray-400">Stage</h4>
                 <Badge tone={selected.stage === "replied" ? "green" : "indigo"}>{STAGE_LABELS[selected.stage]}</Badge>
-                {!(["replied", "sent"].includes(selected.stage)) && (
+                {!( ["replied", "sent"].includes(selected.stage)) && (
                   <Button variant="outline" className="mt-3 w-full" onClick={() => advance(selected)}>
                     Advance stage <RefreshCw className="h-3.5 w-3.5" />
                   </Button>
