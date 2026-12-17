@@ -1,9 +1,8 @@
-import fs from "fs";
-import path from "path";
-import type { DBShape } from "./types";
+// Application database (single JSON document) on the serverless-safe
+// storage engine. See ./storage.ts for the backend modes (blob / tmp / file).
 
-const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
-const DB_FILE = path.join(DATA_DIR, "db.json");
+import { readJson, writeJson } from "./storage";
+import type { DBShape } from "./types";
 
 export function defaultDB(): DBShape {
   return {
@@ -32,24 +31,21 @@ export function defaultDB(): DBShape {
   };
 }
 
-export function readDB(): DBShape {
-  try {
-    if (!fs.existsSync(DB_FILE)) {
-      const db = defaultDB();
-      writeDB(db);
-      return db;
-    }
-    const db = JSON.parse(fs.readFileSync(DB_FILE, "utf-8")) as DBShape;
-    // migration for DBs created before missions/chat existed
-    if (!Array.isArray(db.missions)) db.missions = [];
-    if (!Array.isArray(db.chat)) db.chat = [];
-    return db;
-  } catch {
-    return defaultDB();
+/** Loads the database, creating the default document when absent. */
+export async function loadDB(): Promise<DBShape> {
+  const db = await readJson<DBShape>("db.json");
+  if (!db) {
+    const fresh = defaultDB();
+    await saveDB(fresh);
+    return fresh;
   }
+  // migration for DBs created before missions/chat existed
+  if (!Array.isArray(db.missions)) db.missions = [];
+  if (!Array.isArray(db.chat)) db.chat = [];
+  return db;
 }
 
-export function writeDB(db: DBShape): void {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+/** Persists the database to the active storage backend. */
+export async function saveDB(db: DBShape): Promise<void> {
+  await writeJson("db.json", db);
 }
