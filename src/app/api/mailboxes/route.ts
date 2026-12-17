@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDB, writeDB } from "@/lib/store";
+import { loadDB, saveDB } from "@/lib/store";
 import { verifySMTP } from "@/lib/mailer";
 import type { Mailbox } from "@/lib/types";
 
 export async function GET() {
-  const db = readDB();
+  const db = await loadDB();
   return NextResponse.json({ mailboxes: db.mailboxes });
 }
 
 export async function POST(req: NextRequest) {
-  const db = readDB();
+  const db = await loadDB();
   const body = await req.json();
 
   // Real credential check for an existing mailbox
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     if (!mb) return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
     const r = await verifySMTP(mb);
     if (r.ok) db.activity.unshift({ id: `a-${Date.now()}`, text: `SMTP credentials verified for ${mb.email}`, at: new Date().toISOString(), kind: "mailbox" });
-    writeDB(db);
+    await saveDB(db);
     return NextResponse.json({ ok: r.ok, error: r.error ?? null });
   }
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       user: String(user || db.mailboxes[idx].email),
       pass: String(pass || ""),
     };
-    writeDB(db);
+    await saveDB(db);
     return NextResponse.json({ mailbox: db.mailboxes[idx] });
   }
 
@@ -65,6 +65,6 @@ export async function POST(req: NextRequest) {
     at: new Date().toISOString(),
     kind: "mailbox",
   });
-  writeDB(db);
+  await saveDB(db);
   return NextResponse.json({ mailbox: mb });
 }

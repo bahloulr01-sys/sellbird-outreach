@@ -1,29 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDB, writeDB } from "@/lib/store";
-import { advanceProspect, generateProspects } from "@/lib/generator";
+import { loadDB } from "@/lib/store";
 
 export async function GET() {
-  const db = readDB();
+  const db = await loadDB();
   return NextResponse.json({ prospects: db.prospects });
 }
 
-export async function POST(req: NextRequest) {
-  const db = readDB();
-  const body = await req.json().catch(() => ({}));
-  const count = body?.count;
-  const fresh = generateProspects(count);
-
-  // Simulate pipeline progress: ~half of new prospects advance a stage or two.
-  const progressed = fresh.map((p) =>
-    Math.random() > 0.5 ? advanceProspect(advanceProspect(p)) : advanceProspect(p)
+// Real-data rule: prospects are discovered by the mission agent (real AI
+// research + DNS checks in Mission Chat), never generated client-side.
+export async function POST(_req: NextRequest) {
+  return NextResponse.json(
+    {
+      error:
+        "Prospects are discovered by the mission agent. Open Mission Chat and give it a mission, e.g. 'find 10 restaurants in Paris that need a better website'.",
+      prospects: [],
+    },
+    { status: 405 }
   );
-  db.prospects = [...progressed, ...db.prospects];
-  db.activity.unshift({
-    id: `a-${Date.now()}`,
-    text: `${progressed.length} new prospects discovered (${progressed.map((p) => p.company).slice(0, 2).join(", ")}${progressed.length > 2 ? "…" : ""})`,
-    at: new Date().toISOString(),
-    kind: "found",
-  });
-  writeDB(db);
-  return NextResponse.json({ prospects: progressed, all: db.prospects });
 }

@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDB, writeDB } from "@/lib/store";
+import { loadDB, saveDB } from "@/lib/store";
 import { testProvider } from "@/lib/ai";
 
 export async function GET() {
-  const db = readDB();
+  const db = await loadDB();
   return NextResponse.json({ providers: db.aiProviders, style: db.style });
 }
 
 export async function POST(req: NextRequest) {
-  const db = readDB();
+  const db = await loadDB();
   const body = await req.json();
 
   if (body.style) {
     db.style = { ...db.style, ...body.style };
-    writeDB(db);
+    await saveDB(db);
     return NextResponse.json({ style: db.style });
   }
 
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
         status: apiKey ? "connected" : "not_configured",
       });
     }
-    writeDB(db);
+    await saveDB(db);
     return NextResponse.json({ provider: db.aiProviders[idx >= 0 ? idx : db.aiProviders.length - 1] });
   }
 

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDB, writeDB } from "@/lib/store";
+import { loadDB, saveDB } from "@/lib/store";
 
 export async function GET() {
-  const db = readDB();
+  const db = await loadDB();
   return NextResponse.json({ outbox: db.outbox });
 }
 
 export async function PATCH(req: NextRequest) {
-  const db = readDB();
+  const db = await loadDB();
   const body = await req.json();
   const idx = db.outbox.findIndex((e) => e.id === body.id);
   if (idx === -1) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -29,6 +29,6 @@ export async function PATCH(req: NextRequest) {
   } else if (body.status) {
     db.outbox[idx].status = body.status;
   }
-  writeDB(db);
+  await saveDB(db);
   return NextResponse.json({ email: db.outbox[idx] });
 }
