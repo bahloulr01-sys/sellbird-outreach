@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { readDB } from "@/lib/store";
+import { loadDB } from "@/lib/store";
 
 export async function GET() {
-  const db = readDB();
+  const db = await loadDB();
 
   const stageOrder = ["discovered", "researched", "contact_found", "email_verified", "draft_ready", "approved", "sent", "replied"];
   const byStage: Record<string, number> = {};
