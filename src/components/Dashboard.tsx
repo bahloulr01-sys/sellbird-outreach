@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import {
-  LayoutDashboard, Users, Send, Mail, Sparkles, BarChart3, Search, Plus, Menu, X, Bird, Bot, BookOpen, LogOut,
+  LayoutDashboard, Users, Send, Mail, Sparkles, BarChart3, Search, Plus, Menu, X, Bird, Bot, BookOpen, LogOut, HardDrive, AlertTriangle, CheckCircle2,
 } from "lucide-react";
 import { ToastProvider } from "./Toast";
 import TodayView from "./views/TodayView";
@@ -27,16 +27,23 @@ const NAV: { id: ViewId; label: string; icon: React.ElementType }[] = [
   { id: "guide", label: "Guide", icon: BookOpen },
 ];
 
+type StorageState = { mode: "blob" | "tmp" | "file"; persistent: boolean; onVercel: boolean; blobConnected: boolean } | null;
+
 export default function Dashboard() {
   const [view, setView] = useState<ViewId>("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [storage, setStorage] = useState<StorageState>(null);
 
   React.useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((d) => setAccountEmail(d.email ?? null))
+      .catch(() => {});
+    fetch("/api/storage")
+      .then((r) => r.json())
+      .then(setStorage)
       .catch(() => {});
   }, []);
 
@@ -134,12 +141,49 @@ export default function Dashboard() {
               </div>
             </header>
 
+            {storage && !storage.persistent && (
+              <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 sm:px-6" role="status">
+                <div className="mx-auto flex max-w-6xl items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+                  <p className="text-xs leading-relaxed text-amber-800">
+                    <span className="font-semibold">Ephemeral storage active.</span> The app works, but data resets when the server restarts until persistent storage is connected.
+                    Fix it in 30 seconds: Vercel Dashboard → this project → <span className="font-semibold">Storage</span> → create a <span className="font-semibold">Blob</span> store and connect it. Then redeploy — everything (account, prospects, sent emails, AI keys) becomes permanent and encrypted.
+                  </p>
+                </div>
+              </div>
+            )}
+            {storage?.mode === "blob" && (
+              <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 sm:px-6" role="status">
+                <div className="mx-auto flex max-w-6xl items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
+                  <p className="text-xs text-emerald-700">Persistent encrypted storage active (Vercel Blob) — your data survives restarts.</p>
+                </div>
+              </div>
+            )}
+
             <main className="flex-1 p-4 sm:p-6 lg:p-8" key={view}>
               <div className="fade-in mx-auto max-w-6xl">
-                <h1 className="mb-6 text-xl font-semibold tracking-tight sm:text-2xl">{current.label}</h1>
+                <h1 className="mb-6 flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+                  {current.label}
+                  {storage && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                      title={
+                        storage.mode === "blob"
+                          ? "Data is stored persistently in Vercel Blob (encrypted at rest)"
+                          : storage.mode === "file"
+                            ? "Data is stored on the local filesystem"
+                            : "Temporary serverless storage — connect Vercel Blob for persistence"
+                      }
+                    >
+                      <HardDrive className="h-3 w-3" />
+                      {storage.mode === "blob" ? "Persistent" : storage.mode === "file" ? "Local file" : "Ephemeral"}
+                    </span>
+                  )}
+                </h1>
                 {view === "chat" && <ChatView onNavigate={(v) => setViewAndClose(v as ViewId)} />}
                 {view === "today" && <TodayView onNavigate={setViewAndClose} />}
-                {view === "prospects" && <ProspectsView query={query} />}
+                {view === "prospects" && <ProspectsView query={query} onNavigate={setViewAndClose} />}
                 {view === "outbox" && <OutboxView query={query} />}
                 {view === "mailboxes" && <MailboxesView />}
                 {view === "ai" && <AISettingsView />}

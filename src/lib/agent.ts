@@ -142,7 +142,7 @@ Return ONLY a JSON object: {"leads":[{"company":"...","website":"likely-domain.c
     }));
 }
 
-async function aiDraft(db: DBShape, p: Prospect): Promise<{ subject: string; body: string } | null> {
+export async function aiDraft(db: DBShape, p: Prospect): Promise<{ subject: string; body: string } | null> {
   const provider = getConnectedProvider(db.aiProviders);
   if (!provider) return null;
   const s = db.style;
